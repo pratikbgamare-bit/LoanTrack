@@ -4,36 +4,34 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>LoanTrack - Secure Login</title>
+<title>LoanTrack - Login</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
+
 *{
     box-sizing:border-box;
 }
 
 body{
     margin:0;
-    font-family:Arial,Helvetica,sans-serif;
-    background:linear-gradient(135deg,#eaf1ff,#f7f9fc);
     min-height:100vh;
     display:flex;
     align-items:center;
     justify-content:center;
-}
-
-.container{
-    width:100%;
-    max-width:430px;
-    padding:20px;
+    font-family:Arial,sans-serif;
+    background:#eef3ff;
 }
 
 .card{
+    width:100%;
+    max-width:420px;
+    margin:20px;
+    padding:35px;
     background:white;
-    border-radius:22px;
-    padding:32px;
-    box-shadow:0 15px 45px rgba(0,0,0,.12);
+    border-radius:20px;
+    box-shadow:0 15px 40px rgba(0,0,0,.12);
 }
 
 .logo{
@@ -46,13 +44,12 @@ body{
 .subtitle{
     text-align:center;
     color:#777;
-    margin-top:8px;
-    margin-bottom:28px;
+    margin:8px 0 30px;
 }
 
 label{
-    display:block;
     font-weight:bold;
+    display:block;
     margin-bottom:8px;
 }
 
@@ -62,17 +59,12 @@ input{
     border:1px solid #ccd3df;
     border-radius:10px;
     font-size:16px;
-    outline:none;
-}
-
-input:focus{
-    border-color:#2457d6;
 }
 
 button{
     width:100%;
     padding:15px;
-    margin-top:16px;
+    margin-top:18px;
     border:0;
     border-radius:10px;
     background:#2457d6;
@@ -86,22 +78,16 @@ button:hover{
     background:#1745b8;
 }
 
-.secondary{
-    background:#edf1f8;
-    color:#333;
-}
-
 .message{
-    margin-top:16px;
+    margin-top:18px;
     padding:12px;
     border-radius:10px;
     display:none;
-    font-size:14px;
 }
 
 .success{
     display:block;
-    background:#e9f8ef;
+    background:#e8f7ee;
     color:#176b3a;
 }
 
@@ -136,20 +122,12 @@ button:hover{
     line-height:1.8;
 }
 
-.footer{
-    text-align:center;
-    color:#888;
-    font-size:12px;
-    margin-top:20px;
-}
 </style>
+
 </head>
 
 <body>
 
-<div class="container">
-
-<!-- LOGIN -->
 <div class="card" id="loginBox">
 
     <div class="logo">
@@ -157,13 +135,14 @@ button:hover{
     </div>
 
     <div class="subtitle">
-        Secure Email OTP Login
+        Secure Email Login
     </div>
 
-    <!-- EMAIL -->
-    <div id="emailSection">
+    <div id="loginForm">
 
-        <label>Email Address</label>
+        <label>
+            Email Address
+        </label>
 
         <input
             id="email"
@@ -171,47 +150,17 @@ button:hover{
             placeholder="Enter your email"
         >
 
-        <button onclick="sendOTP()">
-            Send OTP
-        </button>
-
-    </div>
-
-    <!-- OTP -->
-    <div id="otpSection" class="hidden">
-
-        <label>Enter OTP</label>
-
-        <input
-            id="otp"
-            type="text"
-            maxlength="8"
-            inputmode="numeric"
-            placeholder="Enter OTP"
-        >
-
-        <button onclick="verifyOTP()">
-            Verify OTP
-        </button>
-
-        <button
-            class="secondary"
-            onclick="changeEmail()">
-            Change Email
+        <button onclick="sendMagicLink()">
+            Send Login Link
         </button>
 
     </div>
 
     <div id="message" class="message"></div>
 
-    <div class="footer">
-        Secure login powered by Supabase
-    </div>
-
 </div>
 
 
-<!-- DASHBOARD -->
 <div class="card dashboard hidden" id="dashboardBox">
 
     <div class="logo">
@@ -236,13 +185,11 @@ button:hover{
 
 </div>
 
-</div>
-
 
 <script>
 
 /* =====================================================
-   SUPABASE CONNECTION
+   SUPABASE
    ===================================================== */
 
 const SUPABASE_URL =
@@ -256,13 +203,6 @@ window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
 );
-
-
-/* =====================================================
-   GLOBAL EMAIL
-   ===================================================== */
-
-let loginEmail = "";
 
 
 /* =====================================================
@@ -281,24 +221,11 @@ function showMessage(text,type){
 }
 
 
-function clearMessage(){
-
-    const box =
-        document.getElementById("message");
-
-    box.innerText = "";
-
-    box.className = "message";
-}
-
-
 /* =====================================================
-   SEND OTP
+   SEND MAGIC LINK
    ===================================================== */
 
-async function sendOTP(){
-
-    clearMessage();
+async function sendMagicLink(){
 
     const email =
         document
@@ -310,12 +237,17 @@ async function sendOTP(){
     if(!email){
 
         showMessage(
-            "Please enter your email address.",
+            "Please enter your email.",
             "error"
         );
 
         return;
     }
+
+
+    const redirectUrl =
+        window.location.origin +
+        window.location.pathname;
 
 
     const {error} =
@@ -324,7 +256,12 @@ async function sendOTP(){
             email:email,
 
             options:{
-                shouldCreateUser:true
+
+                shouldCreateUser:true,
+
+                emailRedirectTo:
+                    redirectUrl
+
             }
 
         });
@@ -341,88 +278,10 @@ async function sendOTP(){
     }
 
 
-    loginEmail = email;
-
-
-    document
-        .getElementById("emailSection")
-        .classList.add("hidden");
-
-
-    document
-        .getElementById("otpSection")
-        .classList.remove("hidden");
-
-
     showMessage(
-        "OTP sent to your email.",
+        "Login link sent to your email. Please open the email and click the Sign in link.",
         "success"
     );
-}
-
-
-/* =====================================================
-   VERIFY OTP
-   ===================================================== */
-
-async function verifyOTP(){
-
-    clearMessage();
-
-    const otp =
-        document
-        .getElementById("otp")
-        .value
-        .trim();
-
-
-    if(!otp){
-
-        showMessage(
-            "Please enter the OTP.",
-            "error"
-        );
-
-        return;
-    }
-
-
-    const {data,error} =
-        await supabaseClient.auth.verifyOtp({
-
-            email:loginEmail,
-
-            token:otp,
-
-            type:"email"
-
-        });
-
-
-    if(error){
-
-        showMessage(
-            error.message,
-            "error"
-        );
-
-        return;
-    }
-
-
-    if(!data.session){
-
-        showMessage(
-            "Login session was not created.",
-            "error"
-        );
-
-        return;
-    }
-
-
-    await loadUser();
-
 
 }
 
@@ -443,22 +302,17 @@ async function loadUser(){
 
     if(!user){
 
-        showMessage(
-            "User session not found.",
-            "error"
-        );
-
         return;
     }
 
 
     /* -----------------------------------------------
-       GET PROFILE
+       PROFILE
        ----------------------------------------------- */
 
     const {
         data:profile,
-        error:profileError
+        error
     } =
     await supabaseClient
     .from("profiles")
@@ -469,7 +323,7 @@ async function loadUser(){
     .single();
 
 
-    if(profileError || !profile){
+    if(error || !profile){
 
         showMessage(
             "Profile not found. Please contact Admin.",
@@ -481,7 +335,7 @@ async function loadUser(){
 
 
     /* -----------------------------------------------
-       ACCOUNT STATUS
+       STATUS
        ----------------------------------------------- */
 
     if(profile.status !== "active"){
@@ -503,21 +357,18 @@ async function loadUser(){
 
     if(profile.role === "admin"){
 
-        showAdminDashboard(
-            profile
-        );
+        showAdmin(profile);
 
         return;
     }
 
 
     /* -----------------------------------------------
-       CUSTOMER
+       CUSTOMER LINK
        ----------------------------------------------- */
 
     const {
-        data:customer,
-        error:customerError
+        error:linkError
     } =
     await supabaseClient
     .rpc(
@@ -525,75 +376,75 @@ async function loadUser(){
     );
 
 
-    if(customerError){
+    if(linkError){
 
         console.log(
-            customerError
+            "Customer link:",
+            linkError.message
         );
 
     }
 
 
-    await showCustomerDashboard(
-        profile
-    );
+    showCustomer();
 
 }
 
 
 /* =====================================================
-   ADMIN DASHBOARD
+   ADMIN
    ===================================================== */
 
-function showAdminDashboard(profile){
+function showAdmin(profile){
 
     document
-        .getElementById("loginBox")
-        .classList.add("hidden");
-
-
-    document
-        .getElementById("dashboardBox")
-        .classList.remove("hidden");
+    .getElementById("loginBox")
+    .classList.add("hidden");
 
 
     document
-        .getElementById("role")
-        .innerText =
-        "ADMIN";
+    .getElementById("dashboardBox")
+    .classList.remove("hidden");
 
 
     document
-        .getElementById("dashboardData")
-        .innerHTML =
+    .getElementById("role")
+    .innerText =
+    "ADMIN";
 
-        "<b>Welcome Admin</b><br><br>" +
 
-        "Name: " +
-        escapeHTML(profile.full_name) +
-        "<br>" +
+    document
+    .getElementById("dashboardData")
+    .innerHTML =
 
-        "Role: ADMIN<br>" +
+    "<b>Welcome Admin</b><br><br>" +
 
-        "Status: ACTIVE<br><br>" +
+    "<b>Name:</b> " +
+    escapeHTML(profile.full_name) +
 
-        "You have full access to:" +
+    "<br><b>Role:</b> ADMIN" +
 
-        "<br>• Customers" +
-        "<br>• Loans" +
-        "<br>• Payments" +
-        "<br>• Monthly Summary" +
-        "<br>• Loan Requests" +
-        "<br>• Documents";
+    "<br><b>Status:</b> ACTIVE" +
+
+    "<br><br>" +
+
+    "Admin access:" +
+
+    "<br>• Customers" +
+    "<br>• Loans" +
+    "<br>• Payments" +
+    "<br>• Monthly Summary" +
+    "<br>• Loan Requests" +
+    "<br>• Documents";
 
 }
 
 
 /* =====================================================
-   CUSTOMER DASHBOARD
+   CUSTOMER
    ===================================================== */
 
-async function showCustomerDashboard(profile){
+async function showCustomer(){
 
     const {
         data,
@@ -617,19 +468,19 @@ async function showCustomerDashboard(profile){
 
 
     document
-        .getElementById("loginBox")
-        .classList.add("hidden");
+    .getElementById("loginBox")
+    .classList.add("hidden");
 
 
     document
-        .getElementById("dashboardBox")
-        .classList.remove("hidden");
+    .getElementById("dashboardBox")
+    .classList.remove("hidden");
 
 
     document
-        .getElementById("role")
-        .innerText =
-        "CUSTOMER";
+    .getElementById("role")
+    .innerText =
+    "CUSTOMER";
 
 
     if(!data || data.length === 0){
@@ -647,75 +498,50 @@ async function showCustomerDashboard(profile){
 
 
     const customer =
-        data[0];
+    data[0];
 
 
     document
-        .getElementById("dashboardData")
-        .innerHTML =
+    .getElementById("dashboardData")
+    .innerHTML =
 
-        "<b>Customer ID:</b> " +
-        escapeHTML(customer.customer_id) +
+    "<b>Customer ID:</b> " +
+    escapeHTML(customer.customer_id) +
 
-        "<br>" +
+    "<br>" +
 
-        "<b>Name:</b> " +
-        escapeHTML(customer.customer_name) +
+    "<b>Name:</b> " +
+    escapeHTML(customer.customer_name) +
 
-        "<br>" +
+    "<br>" +
 
-        "<b>Email:</b> " +
-        escapeHTML(customer.email) +
+    "<b>Email:</b> " +
+    escapeHTML(customer.email) +
 
-        "<br>" +
+    "<br>" +
 
-        "<b>Mobile:</b> " +
-        escapeHTML(customer.mobile) +
+    "<b>Mobile:</b> " +
+    escapeHTML(customer.mobile) +
 
-        "<br>" +
+    "<br>" +
 
-        "<b>Address:</b> " +
-        escapeHTML(customer.address) +
+    "<b>Address:</b> " +
+    escapeHTML(customer.address) +
 
-        "<br>" +
+    "<br>" +
 
-        "<b>Status:</b> " +
-        escapeHTML(customer.status) +
+    "<b>Status:</b> " +
+    escapeHTML(customer.status) +
 
-        "<br>" +
+    "<br>" +
 
-        "<b>New Loan:</b> " +
+    "<b>New Loan:</b> " +
 
-        (
-            customer.new_loan_allowed
-            ? "Allowed"
-            : "Not Allowed"
-        );
-
-}
-
-
-/* =====================================================
-   CHANGE EMAIL
-   ===================================================== */
-
-function changeEmail(){
-
-    clearMessage();
-
-    document
-        .getElementById("otpSection")
-        .classList.add("hidden");
-
-
-    document
-        .getElementById("emailSection")
-        .classList.remove("hidden");
-
-
-    document
-        .getElementById("otp")
-        .value = "";
+    (
+        customer.new_loan_allowed
+        ? "Allowed"
+        : "Not Allowed"
+    );
 
 }
 
@@ -727,8 +553,8 @@ function changeEmail(){
 async function logout(){
 
     await supabaseClient
-        .auth
-        .signOut();
+    .auth
+    .signOut();
 
     location.reload();
 
@@ -736,7 +562,7 @@ async function logout(){
 
 
 /* =====================================================
-   HTML SECURITY
+   SECURITY
    ===================================================== */
 
 function escapeHTML(value){
@@ -764,7 +590,7 @@ function escapeHTML(value){
 
 
 /* =====================================================
-   AUTO LOGIN
+   CHECK SESSION
    ===================================================== */
 
 supabaseClient
