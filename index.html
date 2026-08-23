@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>LoanTrack - Secure Login</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    font-family:Arial,Helvetica,sans-serif;
+    background:linear-gradient(135deg,#eaf1ff,#f7f9fc);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+.container{
+    width:100%;
+    max-width:430px;
+    padding:20px;
+}
+
+.card{
+    background:white;
+    border-radius:22px;
+    padding:32px;
+    box-shadow:0 15px 45px rgba(0,0,0,.12);
+}
+
+.logo{
+    text-align:center;
+    font-size:32px;
+    font-weight:bold;
+    color:#2457d6;
+}
+
+.subtitle{
+    text-align:center;
+    color:#777;
+    margin-top:8px;
+    margin-bottom:28px;
+}
+
+label{
+    display:block;
+    font-weight:bold;
+    margin-bottom:8px;
+}
+
+input{
+    width:100%;
+    padding:15px;
+    border:1px solid #ccd3df;
+    border-radius:10px;
+    font-size:16px;
+    outline:none;
+}
+
+input:focus{
+    border-color:#2457d6;
+}
+
+button{
+    width:100%;
+    padding:15px;
+    margin-top:16px;
+    border:0;
+    border-radius:10px;
+    background:#2457d6;
+    color:white;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#1745b8;
+}
+
+.secondary{
+    background:#edf1f8;
+    color:#333;
+}
+
+.message{
+    margin-top:16px;
+    padding:12px;
+    border-radius:10px;
+    display:none;
+    font-size:14px;
+}
+
+.success{
+    display:block;
+    background:#e9f8ef;
+    color:#176b3a;
+}
+
+.error{
+    display:block;
+    background:#fff0f0;
+    color:#a52222;
+}
+
+.hidden{
+    display:none;
+}
+
+.dashboard{
+    text-align:center;
+}
+
+.role{
+    display:inline-block;
+    padding:7px 15px;
+    border-radius:20px;
+    background:#edf1f8;
+    font-weight:bold;
+    margin-bottom:20px;
+}
+
+.info{
+    text-align:left;
+    background:#f7f9fc;
+    padding:18px;
+    border-radius:12px;
+    line-height:1.8;
+}
+
+.footer{
+    text-align:center;
+    color:#888;
+    font-size:12px;
+    margin-top:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- LOGIN -->
+<div class="card" id="loginBox">
+
+    <div class="logo">
+        LoanTrack
+    </div>
+
+    <div class="subtitle">
+        Secure Email OTP Login
+    </div>
+
+    <!-- EMAIL -->
+    <div id="emailSection">
+
+        <label>Email Address</label>
+
+        <input
+            id="email"
+            type="email"
+            placeholder="Enter your email"
+        >
+
+        <button onclick="sendOTP()">
+            Send OTP
+        </button>
+
+    </div>
+
+    <!-- OTP -->
+    <div id="otpSection" class="hidden">
+
+        <label>Enter OTP</label>
+
+        <input
+            id="otp"
+            type="text"
+            maxlength="8"
+            inputmode="numeric"
+            placeholder="Enter OTP"
+        >
+
+        <button onclick="verifyOTP()">
+            Verify OTP
+        </button>
+
+        <button
+            class="secondary"
+            onclick="changeEmail()">
+            Change Email
+        </button>
+
+    </div>
+
+    <div id="message" class="message"></div>
+
+    <div class="footer">
+        Secure login powered by Supabase
+    </div>
+
+</div>
+
+
+<!-- DASHBOARD -->
+<div class="card dashboard hidden" id="dashboardBox">
+
+    <div class="logo">
+        LoanTrack
+    </div>
+
+    <div class="subtitle">
+        Login Successful
+    </div>
+
+    <div id="role" class="role">
+        USER
+    </div>
+
+    <div id="dashboardData" class="info">
+        Loading...
+    </div>
+
+    <button onclick="logout()">
+        Logout
+    </button>
+
+</div>
+
+</div>
+
+
+<script>
+
+/* =====================================================
+   SUPABASE CONNECTION
+   ===================================================== */
+
+const SUPABASE_URL =
+"https://vfrrjonxscjejpqdtbgo.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_o_1e4s8ak3QKklDstoEztg_YU3ueETZ";
+
+const supabaseClient =
+window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+
+/* =====================================================
+   GLOBAL EMAIL
+   ===================================================== */
+
+let loginEmail = "";
+
+
+/* =====================================================
+   MESSAGE
+   ===================================================== */
+
+function showMessage(text,type){
+
+    const box =
+        document.getElementById("message");
+
+    box.innerText = text;
+
+    box.className =
+        "message " + type;
+}
+
+
+function clearMessage(){
+
+    const box =
+        document.getElementById("message");
+
+    box.innerText = "";
+
+    box.className = "message";
+}
+
+
+/* =====================================================
+   SEND OTP
+   ===================================================== */
+
+async function sendOTP(){
+
+    clearMessage();
+
+    const email =
+        document
+        .getElementById("email")
+        .value
+        .trim()
+        .toLowerCase();
+
+    if(!email){
+
+        showMessage(
+            "Please enter your email address.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    const {error} =
+        await supabaseClient.auth.signInWithOtp({
+
+            email:email,
+
+            options:{
+                shouldCreateUser:true
+            }
+
+        });
+
+
+    if(error){
+
+        showMessage(
+            error.message,
+            "error"
+        );
+
+        return;
+    }
+
+
+    loginEmail = email;
+
+
+    document
+        .getElementById("emailSection")
+        .classList.add("hidden");
+
+
+    document
+        .getElementById("otpSection")
+        .classList.remove("hidden");
+
+
+    showMessage(
+        "OTP sent to your email.",
+        "success"
+    );
+}
+
+
+/* =====================================================
+   VERIFY OTP
+   ===================================================== */
+
+async function verifyOTP(){
+
+    clearMessage();
+
+    const otp =
+        document
+        .getElementById("otp")
+        .value
+        .trim();
+
+
+    if(!otp){
+
+        showMessage(
+            "Please enter the OTP.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    const {data,error} =
+        await supabaseClient.auth.verifyOtp({
+
+            email:loginEmail,
+
+            token:otp,
+
+            type:"email"
+
+        });
+
+
+    if(error){
+
+        showMessage(
+            error.message,
+            "error"
+        );
+
+        return;
+    }
+
+
+    if(!data.session){
+
+        showMessage(
+            "Login session was not created.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    await loadUser();
+
+
+}
+
+
+/* =====================================================
+   LOAD USER
+   ===================================================== */
+
+async function loadUser(){
+
+    const {
+        data:{
+            user
+        }
+    } =
+    await supabaseClient.auth.getUser();
+
+
+    if(!user){
+
+        showMessage(
+            "User session not found.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    /* -----------------------------------------------
+       GET PROFILE
+       ----------------------------------------------- */
+
+    const {
+        data:profile,
+        error:profileError
+    } =
+    await supabaseClient
+    .from("profiles")
+    .select(
+        "id,full_name,mobile,role,status"
+    )
+    .eq("id",user.id)
+    .single();
+
+
+    if(profileError || !profile){
+
+        showMessage(
+            "Profile not found. Please contact Admin.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    /* -----------------------------------------------
+       ACCOUNT STATUS
+       ----------------------------------------------- */
+
+    if(profile.status !== "active"){
+
+        await supabaseClient.auth.signOut();
+
+        showMessage(
+            "Your account is not active.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    /* -----------------------------------------------
+       ADMIN
+       ----------------------------------------------- */
+
+    if(profile.role === "admin"){
+
+        showAdminDashboard(
+            profile
+        );
+
+        return;
+    }
+
+
+    /* -----------------------------------------------
+       CUSTOMER
+       ----------------------------------------------- */
+
+    const {
+        data:customer,
+        error:customerError
+    } =
+    await supabaseClient
+    .rpc(
+        "link_customer_by_email"
+    );
+
+
+    if(customerError){
+
+        console.log(
+            customerError
+        );
+
+    }
+
+
+    await showCustomerDashboard(
+        profile
+    );
+
+}
+
+
+/* =====================================================
+   ADMIN DASHBOARD
+   ===================================================== */
+
+function showAdminDashboard(profile){
+
+    document
+        .getElementById("loginBox")
+        .classList.add("hidden");
+
+
+    document
+        .getElementById("dashboardBox")
+        .classList.remove("hidden");
+
+
+    document
+        .getElementById("role")
+        .innerText =
+        "ADMIN";
+
+
+    document
+        .getElementById("dashboardData")
+        .innerHTML =
+
+        "<b>Welcome Admin</b><br><br>" +
+
+        "Name: " +
+        escapeHTML(profile.full_name) +
+        "<br>" +
+
+        "Role: ADMIN<br>" +
+
+        "Status: ACTIVE<br><br>" +
+
+        "You have full access to:" +
+
+        "<br>• Customers" +
+        "<br>• Loans" +
+        "<br>• Payments" +
+        "<br>• Monthly Summary" +
+        "<br>• Loan Requests" +
+        "<br>• Documents";
+
+}
+
+
+/* =====================================================
+   CUSTOMER DASHBOARD
+   ===================================================== */
+
+async function showCustomerDashboard(profile){
+
+    const {
+        data,
+        error
+    } =
+    await supabaseClient
+    .rpc(
+        "get_my_customer"
+    );
+
+
+    if(error){
+
+        showMessage(
+            error.message,
+            "error"
+        );
+
+        return;
+    }
+
+
+    document
+        .getElementById("loginBox")
+        .classList.add("hidden");
+
+
+    document
+        .getElementById("dashboardBox")
+        .classList.remove("hidden");
+
+
+    document
+        .getElementById("role")
+        .innerText =
+        "CUSTOMER";
+
+
+    if(!data || data.length === 0){
+
+        document
+        .getElementById("dashboardData")
+        .innerHTML =
+
+        "<b>Customer record not linked.</b><br><br>" +
+
+        "Please contact Admin.";
+
+        return;
+    }
+
+
+    const customer =
+        data[0];
+
+
+    document
+        .getElementById("dashboardData")
+        .innerHTML =
+
+        "<b>Customer ID:</b> " +
+        escapeHTML(customer.customer_id) +
+
+        "<br>" +
+
+        "<b>Name:</b> " +
+        escapeHTML(customer.customer_name) +
+
+        "<br>" +
+
+        "<b>Email:</b> " +
+        escapeHTML(customer.email) +
+
+        "<br>" +
+
+        "<b>Mobile:</b> " +
+        escapeHTML(customer.mobile) +
+
+        "<br>" +
+
+        "<b>Address:</b> " +
+        escapeHTML(customer.address) +
+
+        "<br>" +
+
+        "<b>Status:</b> " +
+        escapeHTML(customer.status) +
+
+        "<br>" +
+
+        "<b>New Loan:</b> " +
+
+        (
+            customer.new_loan_allowed
+            ? "Allowed"
+            : "Not Allowed"
+        );
+
+}
+
+
+/* =====================================================
+   CHANGE EMAIL
+   ===================================================== */
+
+function changeEmail(){
+
+    clearMessage();
+
+    document
+        .getElementById("otpSection")
+        .classList.add("hidden");
+
+
+    document
+        .getElementById("emailSection")
+        .classList.remove("hidden");
+
+
+    document
+        .getElementById("otp")
+        .value = "";
+
+}
+
+
+/* =====================================================
+   LOGOUT
+   ===================================================== */
+
+async function logout(){
+
+    await supabaseClient
+        .auth
+        .signOut();
+
+    location.reload();
+
+}
+
+
+/* =====================================================
+   HTML SECURITY
+   ===================================================== */
+
+function escapeHTML(value){
+
+    return String(
+        value ?? ""
+    ).replace(
+        /[&<>"']/g,
+        function(char){
+
+            return {
+
+                "&":"&amp;",
+                "<":"&lt;",
+                ">":"&gt;",
+                '"':"&quot;",
+                "'":"&#039;"
+
+            }[char];
+
+        }
+    );
+
+}
+
+
+/* =====================================================
+   AUTO LOGIN
+   ===================================================== */
+
+supabaseClient
+.auth
+.getSession()
+.then(
+    function(result){
+
+        if(
+            result.data &&
+            result.data.session
+        ){
+
+            loadUser();
+
+        }
+
+    }
+);
+
+</script>
+
+</body>
+</html>
